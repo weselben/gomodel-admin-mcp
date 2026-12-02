@@ -1,2 +1,2 @@
-gomodel_commit: 7bd7fbc88c90cf2690181c2f8d738035f3d8bfe4
-generated_at: 2026-11-15T18:48:03Z
+gomodel_commit: 03634ed4ebc634988f95b7ca58b314faf2b561f5
+generated_at: 2026-12-02T01:40:27Z
