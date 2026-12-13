@@ -226,6 +226,61 @@ describe("dispatch", () => {
     expect("base_url" in body).toBe(false);
   });
 
+  test("upsert_provider_credential forwards an array proxy_url and billing fields", async () => {
+    const proxyUrls = ["socks5://user:xxxxx@proxy-a.internal:1080", ""];
+    const mark = mock.requestBodies.length;
+    const result = await mcp.call("admin_provider_control", {
+      operation: "upsert_provider_credential",
+      params: {
+        name: "proxied-keys",
+        type: "openai",
+        api_keys: ["sk_gom_TEST_A", "sk_gom_TEST_B"],
+        proxy_url: proxyUrls,
+        models_mode: "merge",
+        billable: false,
+      },
+    });
+    expect(result.isError).toBe(false);
+    const sent = mock.requestBodies
+      .slice(mark)
+      .filter((r) => r.method === "PUT" && r.path === "/admin/provider-credentials")
+      .at(-1);
+    expect(sent).toBeDefined();
+    expect(sent!.body).toMatchObject({
+      name: "proxied-keys",
+      proxy_url: proxyUrls,
+      models_mode: "merge",
+      billable: false,
+    });
+  });
+
+  test("upsert_budget forwards alert thresholds and billed cost basis", async () => {
+    const mark = mock.requestBodies.length;
+    const result = await mcp.call("admin_governance_control", {
+      operation: "upsert_budget",
+      params: {
+        scope: "provider",
+        subject: "demo-provider",
+        amount: 25,
+        cost_basis: "billed",
+        alert_thresholds: [50, 80, 100],
+      },
+    });
+    expect(result.isError).toBe(false);
+    const sent = mock.requestBodies
+      .slice(mark)
+      .filter((r) => r.method === "PUT" && r.path === "/admin/budgets")
+      .at(-1);
+    expect(sent).toBeDefined();
+    expect(sent!.body).toMatchObject({
+      scope: "provider",
+      subject: "demo-provider",
+      amount: 25,
+      cost_basis: "billed",
+      alert_thresholds: [50, 80, 100],
+    });
+  });
+
   test("get_model_metadata with provider and model returns JSON", async () => {
     const result = await mcp.call("admin_models", {
       operation: "get_model_metadata",
@@ -283,6 +338,33 @@ describe("dispatch", () => {
       session_affinity: true,
       failover: false,
       slowdown: 0,
+    });
+  });
+
+  test("upsert_virtual_model forwards per-row timeouts and target meta", async () => {
+    const mark = mock.requestBodies.length;
+    const result = await mcp.call("admin_virtual_models", {
+      operation: "upsert_virtual_model",
+      params: {
+        source: "demo-timeouts",
+        targets: [
+          { provider: "demo-provider", model: "demo-model", meta: { region: "eu" } },
+        ],
+        timeout: 120,
+        response_header_timeout: 15,
+      },
+    });
+    expect(result.isError).toBe(false);
+    const sent = mock.requestBodies
+      .slice(mark)
+      .filter((r) => r.method === "PUT" && r.path === "/admin/virtual-models")
+      .at(-1);
+    expect(sent).toBeDefined();
+    expect(sent!.body).toMatchObject({
+      source: "demo-timeouts",
+      targets: [{ provider: "demo-provider", model: "demo-model", meta: { region: "eu" } }],
+      timeout: 120,
+      response_header_timeout: 15,
     });
   });
 

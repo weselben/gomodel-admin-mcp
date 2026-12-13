@@ -371,7 +371,7 @@ async function findAuditEntry(
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500));
     try {
       const text = await deps.readAdmin(
-        "get_audit_log",
+        "get_request_logs",
         { requested_model: model, path, start_date: startedIso, limit: "10" },
         true,
       );
@@ -541,7 +541,7 @@ async function executeSend(
 
   let detail: Record<string, unknown>;
   try {
-    const detailText = await deps.readAdmin("get_audit_detail", { log_id: found.id }, true);
+    const detailText = await deps.readAdmin("get_request_log_detail", { log_id: found.id }, true);
     detail = JSON.parse(detailText) as Record<string, unknown>;
   } catch {
     return {

@@ -77,6 +77,10 @@ function synthFromZod(schema: unknown): unknown {
     const inner = (def.innerType as unknown) ?? null;
     return inner ? synthFromZod(inner) : null;
   }
+  if (typeName === "ZodUnion") {
+    const options = (def.options as unknown[]) ?? [];
+    return options.length ? synthFromZod(options[0]) : null;
+  }
 
   // ZodObject
   if (typeName === "ZodObject") {

@@ -49,7 +49,8 @@ Areas: `admin_runtime`, `admin_runtime_control`, `admin_usage`,
   breakdown, per-endpoint aggregates, per-user benchmark, invoice export, log,
   token throughput
 - **usage_control** — recalculate recorded usage pricing
-- **audit** — log, sessions, stats, detail, conversation, live SSE stream
+- **audit** — request logs (canonical), sessions, stats, detail, conversation,
+  live SSE stream; the deprecated `/admin/audit/*` aliases stay available
 - **cache** — semantic/exact cache overview
 - **models** — registry, categories, virtual models, pricing overrides
 - **providers** / **provider_control** — credentials (redacted) and their
@@ -109,15 +110,15 @@ it. Two operations:
 - `send` — one inference request through the gateway's **public** API
   (`/v1/chat/completions`, `/v1/responses`, or `/v1/messages`), using the
   configured admin key. Instead of the raw API response, the tool finds the
-  request's audit-trail entry (`GET /admin/audit/log` →
-  `GET /admin/audit/detail`) and returns one object —
+  request's request-log entry (`GET /admin/request-logs` →
+  `GET /admin/request-logs/detail`) and returns one object —
   `{audit_id, status, latency, usage, request_body, response_body,
   request_headers, response_headers}` — byte-equivalent to the dashboard
   JSON panel. If the gateway has `LOGGING_LOG_BODIES=false` or the entry
   cannot be found within a short window, the direct API response is returned
   with `source: "direct"` and a warning naming the missing data. Bodies over
   the 1 MB capture cap surface as `*_body_too_big_to_handle` flags, like the
-  audit trail.
+  request-log trail.
 
 Behavior details:
 
@@ -143,7 +144,7 @@ Behavior details:
   the UI does.
 - `send` respects `GOMODEL_READ_ONLY`: on a read-only server it refuses;
   `context` still works.
-- Concurrent same-model `send` calls are not safe: the audit reassembly
+- Concurrent same-model `send` calls are not safe: the request-log reassembly
   filters by `model` + `path` within a ~1-second window and takes the first
   match. Two concurrent `send` calls with the same model and endpoint can
   each reassemble the other call's bodies. Serialize concurrent calls, or

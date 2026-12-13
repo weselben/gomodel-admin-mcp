@@ -58,4 +58,22 @@ describe("spec query params", () => {
     expect(Object.keys(schema)).toContain("session_id");
     expect(Object.keys(schema)).toContain("exclude_operation");
   });
+
+  test("request-log tools use the canonical paths and keep the audit filters", () => {
+    const expected = {
+      get_request_logs: "/request-logs",
+      get_request_log_sessions: "/request-logs/sessions",
+      get_request_log_stats: "/request-logs/stats",
+      get_request_log_detail: "/request-logs/detail",
+      get_request_log_conversation: "/request-logs/conversation",
+    };
+    for (const [name, path] of Object.entries(expected)) {
+      const tool = ADMIN_TOOLS.find((t) => t.name === name);
+      expect(tool?.path).toBe(path);
+    }
+    const logs = ADMIN_TOOLS.find((t) => t.name === "get_request_logs")!;
+    const schema = inputSchemaFor(logs);
+    expect(Object.keys(schema)).toContain("session_id");
+    expect(Object.keys(schema)).toContain("exclude_operation");
+  });
 });

@@ -105,6 +105,7 @@ export const WRITE_TOOLS: WriteTool[] = [
             provider: z.string().optional(),
             model: z.string(),
             weight: z.number().optional().describe("round_robin weight, default 1"),
+            meta: z.record(z.unknown()).optional().describe("Opaque per-target metadata"),
           }),
         )
         .optional()
@@ -138,6 +139,22 @@ export const WRITE_TOOLS: WriteTool[] = [
         .describe(
           "Extra-time factor; the gateway accepts 0 (disabled) or 0.1 to 10 and 400s anything else, so the range is not enforced client-side.",
         ),
+      timeout: z
+        .number()
+        .int()
+        .min(1)
+        .max(86400)
+        .optional()
+        .describe("Override HTTP_TIMEOUT in seconds (1-86400) for every upstream attempt through this row"),
+      response_header_timeout: z
+        .number()
+        .int()
+        .min(1)
+        .max(86400)
+        .optional()
+        .describe(
+          "Override HTTP_RESPONSE_HEADER_TIMEOUT in seconds (1-86400) for every upstream attempt through this row",
+        ),
       user_paths: z.array(z.string()).optional().describe("Restrict to these user paths"),
       description: z.string().optional(),
       enabled: z.boolean().optional().describe("Default true; preserves existing value when omitted"),
@@ -157,6 +174,8 @@ export const WRITE_TOOLS: WriteTool[] = [
       "session_affinity",
       "failover",
       "slowdown",
+      "timeout",
+      "response_header_timeout",
       "user_paths",
       "description",
       "enabled",
@@ -320,10 +339,10 @@ export const WRITE_TOOLS: WriteTool[] = [
       session_sticky_keys: z.boolean().optional().describe("Bind session cookies to specific provider keys"),
       base_url: z.string().optional().describe("Override the default API base URL"),
       proxy_url: z
-        .string()
+        .union([z.string(), z.array(z.string())])
         .optional()
         .describe(
-          "Outbound proxy URL for provider traffic, e.g. socks5://user:pass@host:1080; omit to leave the stored proxy untouched, send the masked password form (e.g. xxxxx) back to keep the stored proxy password, send \"\" to clear the configured proxy",
+          "Outbound proxy URL for provider traffic, e.g. socks5://user:pass@host:1080, or an array to give API keys their own proxy in api_keys order (an empty entry leaves that key without one). Omit to leave the stored proxy untouched, send the masked password form (e.g. xxxxx) back to keep the stored proxy password, send \"\" to clear the configured proxy",
         ),
       api_version: z.string().optional().describe("API version to target"),
       backend: z.string().optional().describe("Override the backend implementation"),
@@ -336,6 +355,16 @@ export const WRITE_TOOLS: WriteTool[] = [
       service_account_json_base64: z.string().optional().describe("GCP service account JSON encoded as base64"),
       gcp_scope: z.string().optional().describe("GCP scope for Vertex AI"),
       models: z.array(z.string()).optional().describe("Model names this credential applies to"),
+      models_mode: z
+        .string()
+        .optional()
+        .describe("Per-provider models mode: fallback, allowlist, or merge (empty uses the global mode)"),
+      billable: z
+        .boolean()
+        .optional()
+        .describe(
+          "Whether the operator bills this provider's cost (false for a customer's own key; omitted keeps the stored value)",
+        ),
       enabled: z.boolean().optional().describe("Whether this credential is active"),
     },
     body: (args) => pick(args, [
@@ -343,7 +372,7 @@ export const WRITE_TOOLS: WriteTool[] = [
       "base_url", "proxy_url", "api_version", "backend", "auth_type", "api_mode",
       "vertex_project", "vertex_location", "service_account_file",
       "service_account_json", "service_account_json_base64",
-      "gcp_scope", "models", "enabled",
+      "gcp_scope", "models", "models_mode", "billable", "enabled",
     ]),
   },
   {
@@ -373,6 +402,16 @@ export const WRITE_TOOLS: WriteTool[] = [
       }).optional().describe("Period window for the budget"),
       amount: z.number().describe("Monthly spend limit in USD"),
       per_child: z.boolean().optional().describe("Apply quota per child (requires per_child quota templates)"),
+      cost_basis: z
+        .enum(["provider", "billed"])
+        .optional()
+        .describe(
+          "Spend the amount limits: provider (default) or billed (provider cost plus markup; requires markups and the billing entitlement)",
+        ),
+      alert_thresholds: z
+        .array(z.number().int().min(1).max(100))
+        .optional()
+        .describe("Per-budget alert thresholds as percentages of the amount (1-100); empty uses the defaults"),
     },
     body: (args) => ({
       ...pick(args, ["scope", "subject", "user_path"]),
@@ -382,6 +421,8 @@ export const WRITE_TOOLS: WriteTool[] = [
       })(),
       amount: args.amount,
       per_child: args.per_child,
+      cost_basis: args.cost_basis,
+      alert_thresholds: args.alert_thresholds,
     }),
   },
   {

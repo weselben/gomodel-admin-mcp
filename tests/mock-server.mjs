@@ -483,7 +483,11 @@ export function createMockServer() {
     // Audit roundtrip for the playground tools: serve the recorded entries.
     // Falls through to the generic route handlers only when the playground
     // roundtrip has not recorded anything (admin API coverage sweep).
-    if (method === "GET" && pathname === "/admin/audit/detail" && lastAuditId !== null) {
+    if (
+      method === "GET" &&
+      (pathname === "/admin/request-logs/detail" || pathname === "/admin/audit/detail") &&
+      lastAuditId !== null
+    ) {
       const logId = url.searchParams.get("log_id");
       const entry = auditEntries.find((e) => e.id === logId);
       if (!entry) {
@@ -492,7 +496,10 @@ export function createMockServer() {
       }
       return send(200, entry);
     }
-    if (method === "GET" && pathname === "/admin/audit/log") {
+    if (
+      method === "GET" &&
+      (pathname === "/admin/request-logs" || pathname === "/admin/audit/log")
+    ) {
       if (simulateAuditMiss) {
         return send(200, { entries: [], limit: 10, offset: 0, total: 0 });
       }
