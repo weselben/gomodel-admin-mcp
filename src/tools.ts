@@ -28,8 +28,8 @@ export interface AdminTool {
 
 const timeRange: QueryParam[] = [
   { name: "days", description: "Lookback window in days (alternative to start_date/end_date)" },
-  { name: "start_date", description: "Range start, RFC3339 or YYYY-MM-DD" },
-  { name: "end_date", description: "Range end, RFC3339 or YYYY-MM-DD" },
+  { name: "start_date", description: "Range start, YYYY-MM-DD" },
+  { name: "end_date", description: "Range end, YYYY-MM-DD" },
 ];
 
 const usageFilters: QueryParam[] = [
