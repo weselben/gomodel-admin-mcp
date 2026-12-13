@@ -254,6 +254,49 @@ describe("dispatch", () => {
     });
   });
 
+  test("upsert_budget forwards the nested budget_key window", async () => {
+    const mark = mock.requestBodies.length;
+    const result = await mcp.call("admin_governance_control", {
+      operation: "upsert_budget",
+      params: {
+        scope: "user_path",
+        user_path: "/team/alpha",
+        budget_key: { period: "daily" },
+        amount: 10,
+      },
+    });
+    expect(result.isError).toBe(false);
+    const sent = mock.requestBodies
+      .slice(mark)
+      .filter((r) => r.method === "PUT" && r.path === "/admin/budgets")
+      .at(-1);
+    expect(sent).toBeDefined();
+    // The admin API reads the window from budget_key and rejects a request
+    // without one, so it has to travel as the nested object.
+    expect(sent!.body).toMatchObject({
+      scope: "user_path",
+      user_path: "/team/alpha",
+      budget_key: { period: "daily" },
+      amount: 10,
+    });
+  });
+
+  test("reset_budget sends the period window flat", async () => {
+    const mark = mock.requestBodies.length;
+    const result = await mcp.call("admin_governance_control", {
+      operation: "reset_budget",
+      params: { scope: "user_path", user_path: "/team/alpha", period: "daily" },
+    });
+    expect(result.isError).toBe(false);
+    const sent = mock.requestBodies
+      .slice(mark)
+      .filter((r) => r.method === "POST" && r.path === "/admin/budgets/reset-one")
+      .at(-1);
+    expect(sent).toBeDefined();
+    // The reset request spells the period flat rather than under budget_key.
+    expect(sent!.body).toMatchObject({ scope: "user_path", user_path: "/team/alpha", period: "daily" });
+  });
+
   test("upsert_budget forwards alert thresholds and billed cost basis", async () => {
     const mark = mock.requestBodies.length;
     const result = await mcp.call("admin_governance_control", {

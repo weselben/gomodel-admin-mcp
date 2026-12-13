@@ -29,6 +29,19 @@ function pick(source: Record<string, unknown>, keys: string[]): Record<string, u
   return out;
 }
 
+/**
+ * Period window of a budget, taken from the nested `budget_key` argument.
+ * The admin API wants the window inside `budget_key` (its budgets handler
+ * answers "budget_key is required" without one), so the nested object is
+ * what goes on the wire.
+ */
+function budgetKey(args: Record<string, unknown>): Record<string, unknown> | undefined {
+  const key = args.budget_key;
+  if (!key || typeof key !== "object" || Array.isArray(key)) return undefined;
+  const window = pick(key as Record<string, unknown>, ["period", "period_seconds"]);
+  return Object.keys(window).length > 0 ? window : undefined;
+}
+
 const PRICING_FIELDS = [
   "input_per_mtok",
   "output_per_mtok",
@@ -391,7 +404,8 @@ export const WRITE_TOOLS: WriteTool[] = [
     name: "upsert_budget",
     method: "PUT",
     path: "/budgets",
-    description: "Create or update one budget with an amount limit and a period window (scope + subject + budget_key).",
+    description:
+      "Create or update one budget with an amount limit and a period window (scope + subject + budget_key). The window travels inside budget_key, as the admin API reads it.",
     schema: {
       scope: z.string().optional().describe("Budget scope: user_path, provider, model, or a label name"),
       subject: z.string().optional().describe("Budget subject (e.g. provider name or label value)"),
@@ -415,10 +429,7 @@ export const WRITE_TOOLS: WriteTool[] = [
     },
     body: (args) => ({
       ...pick(args, ["scope", "subject", "user_path"]),
-      budget_key: (() => {
-        const bk = pick(args, ["period", "period_seconds"]);
-        return Object.keys(bk).length > 0 ? bk : undefined;
-      })(),
+      budget_key: budgetKey(args),
       amount: args.amount,
       per_child: args.per_child,
       cost_basis: args.cost_basis,
@@ -429,7 +440,8 @@ export const WRITE_TOOLS: WriteTool[] = [
     name: "delete_budget",
     method: "DELETE",
     path: "/budgets",
-    description: "Delete one budget by scope + subject + period (DELETE-with-body per the admin API).",
+    description:
+      "Delete one budget by scope + subject + period window (DELETE-with-body per the admin API). The window travels inside budget_key, as the admin API reads it.",
     schema: {
       scope: z.string().optional().describe("Budget scope: user_path, provider, model, or a label name"),
       subject: z.string().optional().describe("Budget subject"),
@@ -441,10 +453,7 @@ export const WRITE_TOOLS: WriteTool[] = [
     },
     body: (args) => ({
       ...pick(args, ["scope", "subject", "user_path"]),
-      budget_key: (() => {
-        const bk = pick(args, ["period", "period_seconds"]);
-        return Object.keys(bk).length > 0 ? bk : undefined;
-      })(),
+      budget_key: budgetKey(args),
     }),
   },
   {
@@ -472,22 +481,20 @@ export const WRITE_TOOLS: WriteTool[] = [
     name: "reset_budget",
     method: "POST",
     path: "/budgets/reset-one",
-    description: "Reset the current period of one budget. Sends budget key in the request body.",
+    description:
+      "Reset the current period of one budget. The period window travels flat, as the admin API reads it.",
     schema: {
       scope: z.string().optional().describe("Budget scope: user_path, provider, model, or a label name"),
       subject: z.string().optional().describe("Budget subject"),
       user_path: z.string().optional().describe("User path for user-path budgets"),
-      budget_key: z.object({
-        period: z.string().optional().describe("Period name: hourly, daily, weekly, monthly, or seconds as a string"),
-        period_seconds: z.number().optional().describe("Period window in seconds"),
-      }).optional().describe("Period window for the budget"),
+      period: z
+        .string()
+        .optional()
+        .describe("Period name: hourly, daily, weekly, monthly, or seconds as a string"),
+      period_seconds: z.number().optional().describe("Period window in seconds"),
     },
     body: (args) => ({
-      ...pick(args, ["scope", "subject", "user_path"]),
-      budget_key: (() => {
-        const bk = pick(args, ["period", "period_seconds"]);
-        return Object.keys(bk).length > 0 ? bk : undefined;
-      })(),
+      ...pick(args, ["scope", "subject", "user_path", "period", "period_seconds"]),
     }),
   },
   {
