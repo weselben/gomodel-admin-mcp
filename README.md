@@ -174,7 +174,7 @@ Measured from `tools/list` (JSON payload, tokens ≈ bytes / 4):
 | Variable                | Required | Default                 | Description                                     |
 | ----------------------- | -------- | ----------------------- | ----------------------------------------------- |
 | `GOMODEL_ADMIN_API_KEY` | no       | —                       | Admin API key; without it the server is docs-only |
-| `GOMODEL_BASE_URL`      | no       | `http://localhost:8080` | Base URL of the GoModel gateway                 |
+| `GOMODEL_BASE_URL`      | no       | `http://localhost:8080` | Gateway root; the admin API is served under `{base}/admin`, so this is not the `/v1` OpenAI-compatible prefix |
 | `GOMODEL_READ_ONLY`     | no       | unset (writes enabled)  | `1`/`true` registers read areas only            |
 | `GOMODEL_PLAYGROUND`    | no       | unset (playground off)  | `1`/`true` registers the `admin_playground` area (requires admin key; `send` respects `GOMODEL_READ_ONLY`) |
 | `GOMODEL_HTTP_TOKEN`    | no       | —                       | Set to serve streamable-HTTP MCP on `/mcp`; clients must send it as bearer |
