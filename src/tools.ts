@@ -28,8 +28,8 @@ export interface AdminTool {
 
 const timeRange: QueryParam[] = [
   { name: "days", description: "Lookback window in days (alternative to start_date/end_date)" },
-  { name: "start_date", description: "Range start, RFC3339 or YYYY-MM-DD" },
-  { name: "end_date", description: "Range end, RFC3339 or YYYY-MM-DD" },
+  { name: "start_date", description: "Range start, YYYY-MM-DD" },
+  { name: "end_date", description: "Range end, YYYY-MM-DD" },
 ];
 
 const usageFilters: QueryParam[] = [
@@ -81,7 +81,7 @@ export const ADMIN_TOOLS: AdminTool[] = [
     name: "get_live_logs",
     path: "/live/logs",
     description:
-      "Stream live audit log events (SSE) for a short window and return the collected events.",
+      "Stream live request log events (SSE) for a short window and return the collected events.",
   },
   {
     name: "get_usage_summary",
@@ -133,15 +133,53 @@ export const ADMIN_TOOLS: AdminTool[] = [
     ],
   },
   {
+    name: "get_request_logs",
+    path: "/request-logs",
+    description:
+      "Get paginated request log entries. Bodies are omitted for the list; fetch one entry with get_request_log_detail.",
+    query: auditFilters,
+  },
+  {
+    name: "get_request_log_sessions",
+    path: "/request-logs/sessions",
+    description: "Get paginated request log sessions (conversation threads).",
+    query: [
+      ...auditFilters.filter((p) => p.name !== "search" && p.name !== "session_id"),
+      { name: "search", description: "Free-text search" },
+      { name: "session_id", description: "Filter by exact detected session id" },
+    ],
+  },
+  {
+    name: "get_request_log_stats",
+    path: "/request-logs/stats",
+    description: "Get time-bucketed request status and latency statistics.",
+    query: [...timeRange, { name: "user_path", description: "Filter by user path" }],
+  },
+  {
+    name: "get_request_log_detail",
+    path: "/request-logs/detail",
+    description: "Get the full detail of one request log entry.",
+    query: [{ name: "log_id", description: "Request log entry id", required: true }],
+  },
+  {
+    name: "get_request_log_conversation",
+    path: "/request-logs/conversation",
+    description: "Get the conversation thread surrounding a request log entry.",
+    query: [
+      { name: "log_id", description: "Request log entry id", required: true },
+      { name: "limit", description: "Maximum number of surrounding entries" },
+    ],
+  },
+  {
     name: "get_audit_log",
     path: "/audit/log",
-    description: "Get paginated audit log entries.",
+    description: "Deprecated alias of get_request_logs.",
     query: auditFilters,
   },
   {
     name: "get_audit_sessions",
     path: "/audit/sessions",
-    description: "Get paginated audit sessions (conversation threads).",
+    description: "Deprecated alias of get_request_log_sessions.",
     query: [
       // /audit/sessions filters threads, not entries — no session_id filter.
       ...auditFilters.filter((p) => p.name !== "search" && p.name !== "session_id"),
@@ -152,21 +190,21 @@ export const ADMIN_TOOLS: AdminTool[] = [
   {
     name: "get_audit_stats",
     path: "/audit/stats",
-    description: "Get time-bucketed request status and latency statistics.",
+    description: "Deprecated alias of get_request_log_stats.",
     query: [...timeRange, { name: "user_path", description: "Filter by user path" }],
   },
   {
     name: "get_audit_detail",
     path: "/audit/detail",
-    description: "Get the full detail of one audit log entry.",
-    query: [{ name: "log_id", description: "Audit log entry id", required: true }],
+    description: "Deprecated alias of get_request_log_detail.",
+    query: [{ name: "log_id", description: "Request log entry id", required: true }],
   },
   {
     name: "get_audit_conversation",
     path: "/audit/conversation",
-    description: "Get the conversation thread surrounding an audit log entry.",
+    description: "Deprecated alias of get_request_log_conversation.",
     query: [
-      { name: "log_id", description: "Audit log entry id", required: true },
+      { name: "log_id", description: "Request log entry id", required: true },
       { name: "limit", description: "Maximum number of surrounding entries" },
     ],
   },
