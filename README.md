@@ -159,8 +159,8 @@ Measured from `tools/list` (JSON payload, tokens ≈ bytes / 4):
 
 | Mode | Tools | Schema bytes | ~tokens |
 | ------------------------- | ----: | -----------: | ------: |
-| Full (default, key set) | 23 | 21,653 | ~5.4k |
-| `GOMODEL_READ_ONLY=1` | 13 | 12,026 | ~3.0k |
+| Full (default, key set) | 23 | 22,117 | ~5.5k |
+| `GOMODEL_READ_ONLY=1` | 13 | 12,490 | ~3.1k |
 | Docs-only (no admin key) | 4 | 2,579 | ~645 |
 
 | Mode | Condition | What registers |
