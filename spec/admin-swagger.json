@@ -5027,8 +5027,7 @@
        "type": "array",
        "items": {
         "$ref": "#/definitions/virtualmodels.View"
-       },
-       "maxItems": 10000
+       }
       }
      },
      "401": {
@@ -6076,17 +6075,7 @@
     },
     "proxy_url": {
      "description": "ProxyURL is the provider's outbound proxy, or an array with the proxy\nof each API key, entry i for api_keys entry i. Passwords are masked.",
-     "oneOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
+     "type": "string"
     },
     "service_account_file": {
      "type": "string"
@@ -6163,17 +6152,7 @@
     },
     "proxy_url": {
      "description": "ProxyURL is the outbound proxy of the provider, or an array that gives\nAPI keys their own: entry i is the proxy of api_keys entry i, and an\nempty or missing entry leaves that key without one. A proxy may be sent\nback with the password masked, as the view rendered it, to keep the\nstored password, also when the rest of the URL is edited; in an array it\nis kept from the proxy stored for the same key.",
-     "oneOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
+     "type": "string"
     },
     "service_account_file": {
      "type": "string"
@@ -7112,15 +7091,10 @@
     "user_paths": {
      "type": "array",
      "items": {
-      "type": "string",
-      "maxLength": 1024
-     },
-     "maxItems": 100
+      "type": "string"
+     }
     }
-   },
-   "required": [
-    "source"
-   ]
+   }
   },
   "admin.deleteVirtualModelRequest": {
    "type": "object",
@@ -7128,10 +7102,7 @@
     "source": {
      "type": "string"
     }
-   },
-   "required": [
-    "source"
-   ]
+   }
   },
   "core.ErrorType": {
    "type": "string",
@@ -8607,11 +8578,6 @@
   "requestlog.WorkflowFeaturesSnapshot": {
    "type": "object",
    "properties": {
-    "audit": {
-     "description": "Deprecated alias of request_logs, which was named audit through v0.2.5. Always equal to request_logs.",
-     "type": "boolean",
-     "x-deprecated": true
-    },
     "budget": {
      "type": "boolean"
     },
