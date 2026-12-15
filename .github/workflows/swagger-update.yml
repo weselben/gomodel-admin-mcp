@@ -52,23 +52,27 @@ jobs:
           go-version-file: gomodel/go.mod
           cache: false
 
-      - name: generate swagger.json (swag init)
+      - name: generate swagger docs (swag init)
         # Same invocation gomodel's own Makefile uses (the module pins
         # swag v2.0.0-rc5 in go.mod, so no version is needed here). We
-        # keep the 2.0 output — their target converts 2.0 -> 3.0 for the
-        # website; we feed 2.0 straight into our regenerator.
+        # generate Go docs so upstream's swagger-postprocess can apply the
+        # contract fixes swag cannot see (proxy_url oneOf, required fields,
+        # array bounds, deprecated aliases).
         run: |
           cd gomodel
           go run github.com/swaggo/swag/v2/cmd/swag init \
             --generalInfo main.go \
             --dir cmd/gomodel,internal \
             --output "$GITHUB_WORKSPACE/_swagout" \
-            --outputTypes json \
+            --outputTypes go \
             --parseDependency \
             --quiet
 
-      - name: regenerate admin swagger spec
+      - name: extract and regenerate admin swagger spec
         run: |
+          node gomodel/tools/swagger-postprocess.mjs _swagout/docs.go
+          node scripts/extract-swagger-from-docs.mjs \
+            _swagout/docs.go _swagout/swagger.json
           node scripts/regenerate-admin-swagger.mjs \
             _swagout/swagger.json _new-admin-swagger.json
 
@@ -151,7 +155,7 @@ jobs:
           REMOVED_PATHS: ${{ steps.diff.outputs.removed_paths }}
         run: |
 
-          BRANCH="chore/swagger-update-${GOMODEL_SHORT}"
+          BRANCH="chore/swagger-update"
           {
             echo "Automated regeneration of spec/admin-swagger.json from upstream [ENTERPILOT/GoModel](https://github.com/ENTERPILOT/GoModel) commit ${GOMODEL_SHA}."
             echo ""
@@ -182,9 +186,12 @@ jobs:
           fi
           git commit -m "chore: update admin swagger spec from gomodel $GOMODEL_SHORT"
 
-          # Check if there's an open swagger-update PR. If so, update it
-          # instead of creating a new one. This prevents PR pile-up.
-          EXISTING_PR=$(gh pr list --state open --search "chore: update admin swagger spec" --limit 1 --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          # Reuse the dedicated swagger-update PR by its head branch. Never
+          # search titles/bodies: release PR notes quote swagger PR titles,
+          # and that text search once matched a release PR and overwrote it.
+          # The fixed branch name also keeps updates on one branch instead
+          # of piling up SHA-suffixed branches.
+          EXISTING_PR=$(gh pr list --state open --head "$BRANCH" --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING_PR" ]; then
             echo "Found existing PR #$EXISTING_PR. Updating it..."
             git push -f origin "$BRANCH"
